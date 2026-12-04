@@ -254,7 +254,7 @@ bullets(s, [
 ], 7.7, 2.0, 5.2, 4.5, size=20, gap=14)
 
 # 5. Validation design -------------------------------------------------------
-s = new_slide('A validation process I could trust', '3 · Main steps', notes=(
+s = new_slide('A validation process I could trust', '2 · Key ideas', notes=(
     "I used two forward-in-time folds. Weights and choices were picked on the earlier fold and then checked, frozen, on the primary fold. "
     "A change had to gain at least 0.0003 AUC on the primary fold and stay positive on the earlier fold before I spent GPU time refitting it on all data. "
     "Final models were refit on every labeled row with training lengths fixed in validation."))
@@ -416,56 +416,61 @@ text(s, '*Validation gain of the full S024 recipe over S023, including the durat
 
 # 10. Model families ---------------------------------------------------------
 s = new_slide('Different models, useful disagreement', '2 · Key ideas', notes=(
-    "I combined trees and neural networks because they make different mistakes. This chart plots each model's AUC against how closely it agrees "
-    "with my base ensemble. The quantile MLP is weak on its own, 0.827, but because it disagrees, it earned a 5% weight. "
-    "My strongest single models were an XGBoost on 1,240 row features and a TabM network with periodic numeric embeddings."))
+    "AUC only cares about the order of rows, so I compare models with Spearman rank correlation: does this model rank rows the same way as the other 18? "
+    "The XGBoost models all rank almost identically, 0.99 or higher, so stacking more of them adds little. The neural models rank differently. "
+    "But disagreement alone is not enough: a weak model also disagrees because of its own mistakes. LightGBM and the quantile MLP look the same here, "
+    "weak alone and the most different, yet only the quantile MLP improved the blend and made the best 6-model subset. Testing the blend is what separates "
+    "useful disagreement from noise."))
 xy = XyChartData()
-trees = [('Depth-12', 0.9847, 0.840288), ('Depth-12 rich', 0.9860, 0.840863), ('Depth-6', 0.9871, 0.840651), ('Depth-6 rich', 0.9882, 0.841080),
-         ('Duration', 0.9866, 0.840999), ('Compact', 0.9840, 0.840487), ('Rotations', 0.9841, 0.840538), ('Landmarks', 0.9844, 0.840564)]
-other = [('CatBoost', 0.9659, 0.839248)]
-nets = [('Gated MLP', 0.9495, 0.826736), ('Quantile MLP', 0.9354, 0.826678)]
-for name, pts in (('XGBoost trees', trees), ('CatBoost', other), ('Neural MLPs', nets)):
+trees = [('LightGBM', 0.9511, 0.82558), ('XGB d12', 0.9921, 0.84029), ('XGB d12 rich', 0.9941, 0.84086), ('XGB d6', 0.993, 0.84065), ('XGB d6 rich', 0.9947, 0.84108), ('XGB duration', 0.9951, 0.841), ('XGB compact', 0.9933, 0.84049), ('XGB rotations', 0.9932, 0.84054), ('XGB learned lm', 0.9936, 0.8405), ('XGB random lm', 0.9937, 0.84056), ('XGB 1,240 feats', 0.9957, 0.8414)]
+nets = [('TabM k32', 0.9931, 0.84046), ('TabM k8', 0.9912, 0.83993), ('DCNv2 r32', 0.9884, 0.83893), ('Gated MLP', 0.9561, 0.82674), ('Quantile MLP', 0.9527, 0.82668), ('Q-TabM s42', 0.9914, 0.84067), ('Q-TabM s43', 0.9924, 0.84082), ('DCNv2 r64', 0.9814, 0.83791)]
+for name, pts in (('Trees (XGBoost, LightGBM)', trees), ('Neural (TabM, DCNv2, MLP)', nets)):
     se = xy.add_series(name)
     for _, x, y in pts:
         se.add_data_point(x, y)
 gf = s.shapes.add_chart(XL_CHART_TYPE.XY_SCATTER, Inches(0.6), Inches(1.6), Inches(6.6), Inches(5.2), xy)
 ch = gf.chart
 style_chart(ch, size=11)
-for ser, color, pts in zip(ch.plots[0].series, (TEAL, GREY, ORANGE), (trees, other, nets)):
+show = {'LightGBM', 'Quantile MLP', 'Gated MLP', 'DCNv2 r64', 'XGB 1,240 feats'}
+for ser, color, pts in zip(ch.plots[0].series, (TEAL, ORANGE), (trees, nets)):
     ser.marker.style = XL_MARKER_STYLE.CIRCLE
     ser.marker.size = 10
     ser.marker.format.fill.solid(); ser.marker.format.fill.fore_color.rgb = color
     ser.marker.format.line.color.rgb = color
     ser.format.line.fill.background()
-    if color != TEAL:
-        for i, (nm, _, _) in enumerate(pts):
+    for i, (nm, _, _) in enumerate(pts):
+        if nm in show:
             dl = ser.points[i].data_label
             dl.has_text_frame = True
             dl.text_frame.text = nm
-            dl.position = XL_LABEL_POSITION.RIGHT
+            dl.position = XL_LABEL_POSITION.ABOVE if nm == 'Gated MLP' else (XL_LABEL_POSITION.LEFT if nm == 'XGB 1,240 feats' else XL_LABEL_POSITION.RIGHT)
             dl.font.size = Pt(11)
 ch.value_axis.has_title = True
-ch.value_axis.axis_title.text_frame.text = 'Standalone AUC (primary fold)'
+ch.value_axis.axis_title.text_frame.text = 'AUC alone (held-out)'
 ch.category_axis.has_title = True
-ch.category_axis.axis_title.text_frame.text = 'Correlation with base ensemble'
-ch.value_axis.minimum_scale = 0.825
+ch.category_axis.axis_title.text_frame.text = 'Spearman rank correlation with the other 18 models'
+ch.value_axis.minimum_scale = 0.824
 ch.value_axis.maximum_scale = 0.843
+ch.value_axis.major_unit = 0.004
 ch.value_axis.tick_labels.number_format = '0.000'
 ch.value_axis.tick_labels.number_format_is_linked = False
-ch.category_axis.minimum_scale = 0.93
-ch.category_axis.maximum_scale = 0.99
+ch.category_axis.minimum_scale = 0.94
+ch.category_axis.maximum_scale = 1.0
+ch.category_axis.major_unit = 0.01
 ch.category_axis.tick_labels.number_format = '0.00'
 ch.category_axis.tick_labels.number_format_is_linked = False
 ch.value_axis.major_gridlines.format.line.color.rgb = RGBColor(0xE1, 0xE5, 0xEA)
+bullets(s, [
+    'Spearman: do two models rank rows the same way? (AUC only depends on ranking.)',
+    'XGBoost models all agree (0.99 or higher): more of them adds little.',
+    'Neural models rank differently: that is where blend gains came from.',
+], 7.5, 1.75, 5.4, 2.8, size=16, gap=8)
 table(s, [
-    ['Strongest of each family', 'AUC'],
-    ['XGBoost, 1,240 row features', '0.84149'],
-    ['TabM k32, quantile + periodic, 2 seeds', '0.84088'],
-    ['TabM k32 base (T014)', '0.84045'],
-    ['DCNv2 rank 64, enriched', '0.83791'],
-    ['Quantile gated MLP', '0.82668'],
-], 7.6, 1.8, 5.3, [4.1, 1.2], size=13, row_h=0.46)
-text(s, 'Weak alone doesn’t mean useless: low-correlation models still earned blend weight.', 7.6, 4.85, 5.3, 0.9, size=15, bold=True, color=ORANGE)
+    ['', 'AUC alone', 'Spearman', 'In best 6?'],
+    ['LightGBM', '0.826', '0.951', 'No'],
+    ['Quantile MLP', '0.827', '0.953', 'Yes'],
+], 7.5, 4.45, 5.4, [1.9, 1.15, 1.15, 1.2], size=13, row_h=0.42, highlight=2)
+text(s, 'Equally weak and different, but only one helped the blend: disagreement must be tested, not assumed.', 7.5, 5.85, 5.4, 0.9, size=14, bold=True, color=ORANGE)
 
 # 11. Ensemble ----------------------------------------------------------------
 s = new_slide('The final model: 19 models, one row at a time', '3 · Main steps', notes=(
@@ -563,7 +568,7 @@ bullets(s, [
 ], 0.6, 5.0, 12.2, 1.6, size=18)
 
 # Reorder into the four requested sections, then number the pages.
-order = [0, 1, 2, 3, 6, 7, 8, 9, 15, 4, 10, 5, 11, 12, 13, 14]
+order = [0, 1, 2, 3, 6, 7, 8, 4, 9, 15, 10, 5, 11, 12, 13, 14]
 ids = prs.slides._sldIdLst
 items = list(ids)
 assert len(items) == len(order)
