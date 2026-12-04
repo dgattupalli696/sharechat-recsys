@@ -489,19 +489,33 @@ bullets(s, [
 ], 0.7, 5.1, 12.2, 1.8, size=18)
 
 # 12. What didn't work --------------------------------------------------------
-s = new_slide('Ideas I tested and dropped', '4 · Results & learnings', notes=(
-    "Most ideas didn't survive both folds, and killing them quickly was as important as finding the winners. "
-    "Some, like the 24-axis rotation, looked good on one fold and lost on the other; that's exactly the kind of result my gate was designed to catch."))
-table(s, [
-    ['Idea', 'Result on validation', 'Decision'],
-    ['CatBoost with video/creator IDs', '−0.00116 blend AUC', 'Dropped: memorises IDs'],
-    ['Train-only audience/video watch-rate priors', '−0.00003 vs matched model', 'Dropped'],
-    ['Up-weighting watched rows (2×, 5×)', '+0.00002 earlier, −0.00003 primary', 'Dropped: did not transfer'],
-    ['24-axis embedding rotation', '+0.00003 earlier, −0.00003 primary', 'Dropped 24 axes (kept 12)'],
-    ['Separate models for short/long videos', '+0.000008 primary', 'Too small to ship'],
-    ['Category embeddings and explicit crosses', '+0.000003 / −0.000007', 'Dropped'],
-    ['Enriched LightGBM in the blend', '−0.00001 primary', 'Dropped'],
-], 0.7, 1.6, 12.0, [5.0, 4.0, 3.0], size=14, row_h=0.6)
+s = new_slide('Three ideas that looked good and failed', '4 · Results & learnings', notes=(
+    "Most ideas didn't survive both folds, and killing them quickly mattered as much as finding the winners. Three were instructive. "
+    "First, CatBoost with video and creator IDs: IDs are very predictive inside the training window, but test is the next three days, with new videos "
+    "and shifted popularity, so the model memorised IDs and the blend lost 0.00116. "
+    "Second, up-weighting watched rows: the classic fix for a 5% positive rate, but AUC only depends on ranking, so reweighting barely moves it, "
+    "and the tiny gain on one fold reversed on the other. "
+    "Third, a 24-axis embedding rotation: a richer version of a feature that worked. It won on the earlier fold and lost on the primary fold, "
+    "exactly what the two-fold gate exists to catch, so I kept the 12-axis version. "
+    "Others I dropped: train-only watch-rate priors, separate short/long-video models, category embeddings, and an enriched LightGBM."))
+cards = [
+    ('CatBoost with video & creator IDs', '−0.00116', 'blend AUC',
+     ['IDs are very predictive inside', 'the training window, but test', 'is the next 3 days: new videos,', 'shifted popularity.', 'It memorised IDs.']),
+    ('Up-weighting watched rows (2×, 5×)', '+0.00002 / −0.00003', 'earlier / primary fold',
+     ['The classic fix for 5% positives.', 'But AUC only depends on', 'ranking, so reweighting barely', 'moves it, and the small gain', 'did not transfer.']),
+    ('24-axis embedding rotation', '+0.00003 / −0.00003', 'earlier / primary fold',
+     ['A richer version of a feature', 'that worked. Won on one fold,', 'lost on the other: what the', 'two-fold gate exists to catch.', 'Kept 12 axes instead.']),
+]
+for i, (head, num, sub, why) in enumerate(cards):
+    left = 0.7 + i * 4.15
+    shp = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(1.6), Inches(3.9), Inches(4.0))
+    shp.adjustments[0] = 0.06; shp.fill.solid(); shp.fill.fore_color.rgb = LIGHT; shp.line.fill.background(); shp.shadow.inherit = False
+    text(s, head, left + 0.2, 1.75, 3.5, 0.75, size=17, bold=True, color=NAVY, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, num, left + 0.2, 2.55, 3.5, 0.6, size=24, bold=True, color=RED, align=PP_ALIGN.CENTER)
+    text(s, sub, left + 0.2, 3.1, 3.5, 0.35, size=12, color=GREY, align=PP_ALIGN.CENTER)
+    text(s, why, left + 0.2, 3.55, 3.5, 2.0, size=15, color=NAVY, align=PP_ALIGN.CENTER)
+text(s, 'Also dropped: train-only watch-rate priors, separate short/long-video models, category embeddings, enriched LightGBM.',
+     0.7, 5.9, 12.0, 0.4, size=13, color=GREY)
 
 # 13. Serving ---------------------------------------------------------------
 s = new_slide('Production: pick accuracy vs latency', '4 · Results & learnings', notes=(
