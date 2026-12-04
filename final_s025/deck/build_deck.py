@@ -320,30 +320,46 @@ text(s, '+0.0286 private AUC from S001 to S025, rising at every one of 7 steps',
 s = new_slide('Idea 1: does this user match this video?', '2 · Key ideas', notes=(
     "The dataset ships 7 user vectors and 7 video vectors. Comparing every user vector with every video vector gives 49 similarity scores, "
     "plus a dot product with adjacent bias terms. In the neural nets I add 91 pairwise vector comparisons. "
-    "Two of those similarities are among the strongest single signals in the data, and adding a tree model built on them was my first big row-only gain."))
+    "The chart ranks rows using each feature alone, so 0.5 is random. My two best similarities score 0.70, level with the strongest supplied features, the user-video affinity rates. "
+    "Video duration is only 0.66 alone, yet it is the feature the trees rely on most: it matters in combination, which is the next idea. "
+    "Adding a tree model built on these similarities was my first big row-only gain."))
 cd = CategoryChartData()
-names = ['feature54 (video duration)', 'cos(user32, video43)', 'feature493 (user history)', 'cos(user30, video46)', 'feature418 (affinity rate)', 'feature419 (affinity rate)', 'feature352 (user rate)', 'feature53 (row score)']
-gains = [522097, 311497, 240067, 196662, 162164, 140792, 120232, 94780]
-cd.categories = list(reversed(names))
-cd.add_series('Total gain', [g / 1000 for g in reversed(gains)])
-gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.6), Inches(6.9), Inches(5.2), cd)
+# Single-feature ROC AUC on all 1,537,638 training rows (feature value used directly as the score; duration inverted).
+auc_items = [('feature53 (row score)', 0.6142), ('feature493 (user history)', 0.6549), ('feature54 (video duration)*', 0.6574),
+             ('feature352 (user rate)', 0.6833), ('cos(user30, video46)', 0.7006), ('cos(user32, video43)', 0.7016),
+             ('feature419 (affinity rate)', 0.7043), ('feature418 (affinity rate)', 0.7066)]
+cd.categories = [n for n, _ in auc_items]
+cd.add_series('ROC AUC alone', [v for _, v in auc_items])
+gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.6), Inches(6.9), Inches(4.9), cd)
 ch = gf.chart
 style_chart(ch, legend=False, size=11)
 ch.has_title = True
-ch.chart_title.text_frame.text = 'Top features by gain (depth-12 XGBoost, thousands)'
+ch.chart_title.text_frame.text = 'Each feature alone: ROC AUC (0.5 = random)'
 ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(13)
 ch.chart_title.text_frame.paragraphs[0].runs[0].font.bold = True
 ser = ch.plots[0].series[0]
 ser.format.fill.solid(); ser.format.fill.fore_color.rgb = TEAL
-for idx in (6, 4):
+for idx in (4, 5):
     pt = ser.points[idx]
     pt.format.fill.solid(); pt.format.fill.fore_color.rgb = ORANGE
+ch.value_axis.minimum_scale = 0.5
+ch.value_axis.maximum_scale = 0.75
+ch.value_axis.major_unit = 0.05
+ch.value_axis.tick_labels.number_format = '0.00'
+ch.value_axis.tick_labels.number_format_is_linked = False
 ch.value_axis.has_major_gridlines = False
-ch.plots[0].gap_width = 50
+pl_ = ch.plots[0]
+pl_.gap_width = 50
+pl_.has_data_labels = True
+pl_.data_labels.number_format = '0.000'
+pl_.data_labels.number_format_is_linked = False
+pl_.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+pl_.data_labels.font.size = Pt(10)
+text(s, '*Longer videos are watched less; AUC shown for the inverted direction. 1.54M training rows.', 0.7, 6.5, 6.8, 0.35, size=10, color=GREY)
 bullets(s, [
     '7 user × 7 video vectors give 49 cosines and 49 dot + bias scores, plus vector norms.',
     'Neural nets also see 91 pairwise vector comparisons.',
-    'Best single similarity alone: AUC 0.703.',
+    'My two best similarities (orange) match the strongest supplied features, at AUC 0.70 alone.',
     'Adding a cosine-based XGBoost to S004: +0.00077 validation, +0.00101 public (S022).',
 ], 7.8, 1.9, 5.1, 4.8, size=17, gap=12)
 
