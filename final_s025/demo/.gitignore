@@ -1,0 +1,5 @@
+.venv/
+models/
+reference/
+data/
+outputs/

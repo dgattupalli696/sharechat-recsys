@@ -1,0 +1,28 @@
+{
+ "six_model": {
+  "models": [
+   "t066_d6_r0",
+   "t087_paired",
+   "t096_xgb_d6",
+   "t087_quantile",
+   "t096_q_tabm_s43",
+   "t096_dcnv2_r64_s42"
+  ],
+  "logit_weights": {
+   "t066_d6_r0": 0.2126,
+   "t087_paired": 0.2104,
+   "t096_xgb_d6": 0.2142,
+   "t087_quantile": 0.0362,
+   "t096_q_tabm_s43": 0.1942,
+   "t096_dcnv2_r64_s42": 0.1535
+  }
+ },
+ "distilled_d8": {
+  "feature_seconds": 23.57342933595646,
+  "predict_seconds": 11.885750414978247,
+  "total_seconds_incl_parquet": 44.753076666995184,
+  "single_row_predict_ms": 0.5134256251039915,
+  "rounds": 1600,
+  "threads": 8
+ }
+}

@@ -1,0 +1,574 @@
+"""Build the ShareChat RecSys finale deck (native, editable PowerPoint charts and tables).
+
+Run from the repository root:
+    uv run --no-project --with python-pptx python final_s025/deck/build_deck.py
+"""
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData, XyChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_LABEL_POSITION
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.util import Inches, Pt
+
+OUT = Path(__file__).resolve().parent / 'ShareChat_RecSys_Finale.pptx'
+
+NAVY = RGBColor(0x1B, 0x2A, 0x41)
+ORANGE = RGBColor(0xF2, 0x6B, 0x2A)
+TEAL = RGBColor(0x2A, 0x9D, 0x8F)
+GREY = RGBColor(0x5F, 0x6B, 0x7A)
+LIGHT = RGBColor(0xF3, 0xF5, 0xF8)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+RED = RGBColor(0xC0, 0x39, 0x2B)
+FONT = 'Arial'
+
+prs = Presentation()
+prs.slide_width = Inches(13.333)
+prs.slide_height = Inches(7.5)
+BLANK = prs.slide_layouts[6]
+page = {'n': 0}
+
+
+def text(slide, s, left, top, width, height, size=18, bold=False, color=NAVY, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
+    box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+    tf = box.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = anchor
+    tf.margin_left = tf.margin_right = Inches(0.05)
+    lines = s if isinstance(s, list) else [s]
+    for i, line in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        r = p.add_run()
+        r.text = line
+        r.font.name = FONT
+        r.font.size = Pt(size)
+        r.font.bold = bold
+        r.font.color.rgb = color
+    return box
+
+
+def bullets(slide, items, left, top, width, height, size=18, gap=8):
+    box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+    tf = box.text_frame
+    tf.word_wrap = True
+    for i, item in enumerate(items):
+        level, s = item if isinstance(item, tuple) else (0, item)
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.space_after = Pt(gap)
+        r = p.add_run()
+        r.text = ('•  ' if level == 0 else '–  ') + s
+        r.font.name = FONT
+        r.font.size = Pt(size - 2 * level)
+        r.font.color.rgb = NAVY if level == 0 else GREY
+        p.level = level
+    return box
+
+
+def card(slide, left, top, width, height, big, small, fill=LIGHT, big_color=ORANGE, big_size=32, small_size=14):
+    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height))
+    shape.adjustments[0] = 0.08
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = fill
+    shape.line.fill.background()
+    shape.shadow.inherit = False
+    text(slide, big, left + 0.15, top + 0.15, width - 0.3, height * 0.5, size=big_size, bold=True, color=big_color, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    text(slide, small.split('\n'), left + 0.15, top + height * 0.52, width - 0.3, height * 0.45, size=small_size, color=NAVY, align=PP_ALIGN.CENTER)
+    return shape
+
+
+def box(slide, left, top, width, height, label, fill=NAVY, color=WHITE, size=14, bold=True):
+    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height))
+    shape.adjustments[0] = 0.1
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = fill
+    shape.line.fill.background()
+    shape.shadow.inherit = False
+    tf = shape.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    lines = label if isinstance(label, list) else [label]
+    for i, line in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = PP_ALIGN.CENTER
+        r = p.add_run()
+        r.text = line
+        r.font.name = FONT
+        r.font.size = Pt(size if i == 0 else size - 3)
+        r.font.bold = bold and i == 0
+        r.font.color.rgb = color
+    return shape
+
+
+def arrow(slide, left, top, width, height, color=GREY):
+    a = slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(left), Inches(top), Inches(width), Inches(height))
+    a.fill.solid()
+    a.fill.fore_color.rgb = color
+    a.line.fill.background()
+    a.shadow.inherit = False
+
+
+def table(slide, rows, left, top, width, col_widths, size=13, row_h=0.42, highlight=None, header_fill=NAVY):
+    shape = slide.shapes.add_table(len(rows), len(rows[0]), Inches(left), Inches(top), Inches(width), Inches(row_h * len(rows)))
+    tbl = shape.table
+    for j, w in enumerate(col_widths):
+        tbl.columns[j].width = Inches(w)
+    for i, row in enumerate(rows):
+        tbl.rows[i].height = Inches(row_h)
+        for j, val in enumerate(row):
+            cell = tbl.cell(i, j)
+            cell.margin_left = cell.margin_right = Inches(0.08)
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf = cell.text_frame
+            tf.word_wrap = True
+            p = tf.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
+            r = p.add_run()
+            r.text = str(val)
+            r.font.name = FONT
+            r.font.size = Pt(size)
+            cell.fill.solid()
+            if i == 0:
+                cell.fill.fore_color.rgb = header_fill
+                r.font.bold = True
+                r.font.color.rgb = WHITE
+            elif highlight is not None and i == highlight:
+                cell.fill.fore_color.rgb = RGBColor(0xFD, 0xE8, 0xDC)
+                r.font.bold = True
+                r.font.color.rgb = NAVY
+            else:
+                cell.fill.fore_color.rgb = WHITE if i % 2 else LIGHT
+                r.font.color.rgb = NAVY
+    return tbl
+
+
+def new_slide(title, kicker=None, notes=''):
+    page['n'] += 1
+    slide = prs.slides.add_slide(BLANK)
+    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.18), prs.slide_height)
+    bar.fill.solid(); bar.fill.fore_color.rgb = ORANGE; bar.line.fill.background(); bar.shadow.inherit = False
+    if kicker:
+        text(slide, kicker.upper(), 0.6, 0.35, 12, 0.35, size=12, bold=True, color=ORANGE)
+    text(slide, title, 0.6, 0.62, 12.2, 0.8, size=30, bold=True, color=NAVY)
+    text(slide, 'ShareChat RecSys Challenge 2026 · Team dheerajgattupalli', 0.6, 7.0, 8, 0.3, size=11, color=GREY)
+    if notes:
+        slide.notes_slide.notes_text_frame.text = notes
+    return slide
+
+
+def style_chart(chart, legend=True, size=12):
+    chart.font.name = FONT
+    chart.font.size = Pt(size)
+    chart.has_legend = legend
+    if legend:
+        chart.legend.position = XL_LEGEND_POSITION.BOTTOM
+        chart.legend.include_in_layout = False
+        chart.legend.font.size = Pt(size)
+
+
+# 1. Title -------------------------------------------------------------------
+page['n'] += 1
+s = prs.slides.add_slide(BLANK)
+bg = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+bg.fill.solid(); bg.fill.fore_color.rgb = NAVY; bg.line.fill.background(); bg.shadow.inherit = False
+stripe = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, Inches(5.1), prs.slide_width, Inches(0.08))
+stripe.fill.solid(); stripe.fill.fore_color.rgb = ORANGE; stripe.line.fill.background(); stripe.shadow.inherit = False
+text(s, 'SHARECHAT RECSYS CHALLENGE 2026 · FINALIST PRESENTATION', 0.8, 1.2, 11.5, 0.4, size=14, bold=True, color=ORANGE)
+text(s, 'Predicting Watches One Row at a Time', 0.8, 1.8, 11.5, 1.2, size=44, bold=True, color=WHITE)
+text(s, 'How a validation process I trusted beat my own score six times — without request context', 0.8, 3.0, 11.5, 0.9, size=20, color=RGBColor(0xC9, 0xD3, 0xE0))
+text(s, '0.83747 private ROC AUC  ·  strictly row-independent  ·  19 models, reproducible', 0.8, 4.2, 11.5, 0.6, size=20, bold=True, color=WHITE)
+text(s, 'Dheeraj Gattupalli  ·  Team dheerajgattupalli  ·  ShareChat HQ, Bangalore  ·  5 December 2026', 0.8, 5.5, 11.5, 0.5, size=16, color=RGBColor(0xC9, 0xD3, 0xE0))
+s.notes_slide.notes_text_frame.text = (
+    "Thank you for having me. In the next 30 minutes I'll walk through how I predicted watches for each impression "
+    "using only the information in that single row, and why a disciplined validation process mattered more than any single model.")
+
+# 2. Hook --------------------------------------------------------------------
+s = new_slide('I had 0.886. Then I deleted it.', '1 · Approach', notes=(
+    "Early on, like many teams, I used request context: how many videos were in the same request and how each ranked against the others. "
+    "That got me to 0.886 public. When the hosts clarified that the serving model must not use request_id or request grouping, "
+    "I restarted from a row-only model at 0.833. Everything in this talk is about the climb from there."))
+card(s, 0.8, 1.9, 3.6, 2.4, '0.88648', 'Public AUC with request context\n(other rows in the same request)', big_color=RED)
+arrow(s, 4.6, 2.85, 0.9, 0.5)
+card(s, 5.7, 1.9, 3.6, 2.4, '0.83349', 'Restart: one row at a time\n(S003, single TabM)', big_color=GREY)
+arrow(s, 9.5, 2.85, 0.9, 0.5, color=ORANGE)
+card(s, 10.6, 1.9, 2.3, 2.4, '0.83747', 'Final private\n(S025)', big_color=ORANGE, big_size=28)
+bullets(s, [
+    'Host clarification: the model predicting the test set must not use features derived from request_id or request grouping.',
+    'That matches real serving — each impression is scored on its own.',
+    'I kept the 0.886 run only as a reference and rebuilt the solution around one-row inputs.',
+], 0.8, 4.8, 11.8, 2.0, size=18)
+
+# 3. Problem -----------------------------------------------------------------
+s = new_slide('The task: will this user watch this video?', '1 · Approach', notes=(
+    "1.54 million labeled impressions over 72 hours; the task is to score the next 78 hours. Only about 5% are watched, the metric is one global ROC AUC, "
+    "and every feature is masked, so I had to infer what columns mean from how they behave."))
+card(s, 0.8, 1.8, 2.8, 1.9, '1.54M', 'labeled impressions\n(72 hours)')
+card(s, 3.85, 1.8, 2.8, 1.9, '1.04M', 'test impressions\n(the next 78 hours)')
+card(s, 6.9, 1.8, 2.8, 1.9, '~5%', 'watched\n(heavy imbalance)')
+card(s, 9.95, 1.8, 2.8, 1.9, 'ROC AUC', 'one global ranking\nacross all rows', big_size=28)
+bullets(s, [
+    'Every column is masked: 584 numeric fields, categorical IDs, and 14 embedding vectors (7 user-side, 7 video-side, 32 dimensions each).',
+    'I inferred roles from behaviour: user history, user × video affinity rates, video popularity counters, video duration (feature54).',
+    'Test lies after training in time, so validation has to look forward in time, never sideways.',
+], 0.8, 4.1, 11.8, 2.6, size=18)
+
+# 4. Why row independence is hard -------------------------------------------
+s = new_slide('The strongest signal was off-limits', '1 · Approach', notes=(
+    "Request structure is extremely predictive here. The chance that a request contains a watch changes sharply with how many videos it shows, "
+    "and request size alone ranks rows with AUC 0.757. Within-request ranks lifted a LightGBM screen from 0.829 to 0.883. "
+    "At serving time each row arrives alone, so none of that is available. My job was to recover as much as possible from one row."))
+cd = CategoryChartData()
+cd.categories = [str(i) for i in range(1, 11)]
+cd.add_series('Requests with at least one watch', (0.1525, 0.2076, 0.2011, 0.1787, 0.1522, 0.1168, 0.1121, 0.1049, 0.0797, 0.0825))
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(1.7), Inches(6.6), Inches(4.9), cd)
+ch = gf.chart
+style_chart(ch, legend=False)
+ch.has_title = True
+ch.chart_title.text_frame.text = 'Share of requests with a watch, by videos shown'
+ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
+ch.chart_title.text_frame.paragraphs[0].runs[0].font.bold = True
+ch.plots[0].series[0].format.fill.solid()
+ch.plots[0].series[0].format.fill.fore_color.rgb = GREY
+ch.value_axis.tick_labels.number_format = '0%'
+ch.value_axis.tick_labels.number_format_is_linked = False
+ch.value_axis.has_major_gridlines = False
+ch.category_axis.has_title = True
+ch.category_axis.axis_title.text_frame.text = 'Videos in the request'
+ch.plots[0].gap_width = 60
+bullets(s, [
+    'Request size alone: AUC 0.757.',
+    'Within-request ranks: LightGBM 0.829 → 0.883.',
+    'At serving, each row arrives alone — none of this exists.',
+    'Goal: recover what I can from the row itself.',
+], 7.7, 2.0, 5.2, 4.5, size=20, gap=14)
+
+# 5. Validation design -------------------------------------------------------
+s = new_slide('A validation process I could trust', '3 · Main steps', notes=(
+    "I used two forward-in-time folds. Weights and choices were picked on the earlier fold and then checked, frozen, on the primary fold. "
+    "A change had to gain at least 0.0003 AUC on the primary fold and stay positive on the earlier fold before I spent GPU time refitting it on all data. "
+    "Final models were refit on every labeled row with training lengths fixed in validation."))
+text(s, 'Training window (72 h)', 0.8, 1.7, 6, 0.3, size=12, bold=True, color=GREY)
+box(s, 0.8, 2.05, 6.3, 0.55, 'Earlier fold: train 710k', fill=GREY, size=13)
+box(s, 7.15, 2.05, 2.6, 0.55, 'validate 300k', fill=TEAL, size=13)
+box(s, 0.8, 2.8, 9.1, 0.55, 'Primary fold: train 1.23M', fill=NAVY, size=13)
+box(s, 9.95, 2.8, 2.45, 0.55, 'validate 308k', fill=TEAL, size=13)
+text(s, 'time →', 11.6, 3.45, 1, 0.3, size=12, color=GREY)
+bullets(s, [
+    'Choose models and blend weights on the earlier fold only.',
+    'Confirm the frozen choice on the primary fold.',
+    'Promotion gate: +0.0003 AUC on primary, positive on earlier, before any full refit.',
+    'Paired request-level bootstrap intervals for small differences.',
+    'Final refit on all 1,537,638 rows with training lengths frozen from validation.',
+], 0.8, 3.9, 11.8, 3.0, size=18)
+
+# 6. Staircase ---------------------------------------------------------------
+s = new_slide('Validation predicted the private leaderboard', '4 · Results', notes=(
+    "This is the slide I'm proudest of. Eight row-only submissions, and validation, public and private moved together every time. "
+    "From the CatBoost baseline S001 to S025 I gained 0.0286 private AUC: big jumps from better architectures first, then steady ensemble gains. From S003 on, the private score sits about 0.005 below validation, "
+    "because test is further ahead in time; the gap was uniform, so the ranking of my ideas held."))
+labels = ['S001', 'S002', 'S003', 'S004', 'S022', 'S023', 'S024', 'S025']
+val = (0.816026, 0.827024, 0.840454, 0.840806, 0.841540, 0.841990, 0.842296, 0.842412)
+pub = (0.80699, 0.81905, 0.83349, 0.83365, 0.83466, 0.83504, 0.83551, 0.83562)
+prv = (0.80888, 0.82156, 0.83518, 0.83546, 0.83637, 0.83677, 0.83733, 0.83747)
+cd = CategoryChartData()
+cd.categories = labels
+cd.add_series('Validation (primary fold)', val)
+cd.add_series('Private leaderboard', prv)
+cd.add_series('Public leaderboard', pub)
+gf = s.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, Inches(0.6), Inches(1.6), Inches(7.6), Inches(5.2), cd)
+ch = gf.chart
+style_chart(ch)
+for ser, color in zip(ch.plots[0].series, (TEAL, ORANGE, GREY)):
+    ser.format.line.color.rgb = color
+    ser.format.line.width = Pt(3)
+    ser.marker.style = XL_MARKER_STYLE.CIRCLE
+    ser.marker.size = 8
+    ser.marker.format.fill.solid(); ser.marker.format.fill.fore_color.rgb = color
+    ser.marker.format.line.color.rgb = color
+    ser.smooth = False
+ch.value_axis.minimum_scale = 0.805
+ch.value_axis.maximum_scale = 0.845
+ch.value_axis.major_unit = 0.005
+ch.value_axis.tick_labels.number_format = '0.000'
+ch.value_axis.tick_labels.number_format_is_linked = False
+ch.value_axis.major_gridlines.format.line.color.rgb = RGBColor(0xE1, 0xE5, 0xEA)
+table(s, [
+    ['Step', 'Change', 'Private'],
+    ['S001', 'CatBoost baseline', '0.80888'],
+    ['S002', 'Vector-attention net', '0.82156'],
+    ['S003', 'Single TabM k32', '0.83518'],
+    ['S004', '4-model vote', '0.83546'],
+    ['S022', '+ cosine XGBoost', '0.83637'],
+    ['S023', '+ 4 trees, re-weighted', '0.83677'],
+    ['S024', '+ duration, matches', '0.83733'],
+    ['S025', '+ enriched XGB, TabM, DCN', '0.83747'],
+], 8.5, 1.7, 4.4, [0.8, 2.6, 1.0], size=12, row_h=0.45, highlight=8)
+text(s, '+0.0286 private AUC from S001 to S025, rising at every one of 8 steps', 8.5, 6.0, 4.4, 0.9, size=15, bold=True, color=ORANGE)
+
+# 7. Embedding geometry -----------------------------------------------------
+s = new_slide('Idea 1: does this user match this video?', '2 · Key ideas', notes=(
+    "The dataset ships 7 user vectors and 7 video vectors. Comparing every user vector with every video vector gives 49 similarity scores, "
+    "plus a dot product with adjacent bias terms. In the neural nets I add 91 pairwise vector comparisons. "
+    "Two of those similarities are among the strongest single signals in the data, and adding a tree model built on them was my first big row-only gain."))
+cd = CategoryChartData()
+names = ['feature54 (video duration)', 'cos(user32, video43)', 'feature493 (user history)', 'cos(user30, video46)', 'feature418 (affinity rate)', 'feature419 (affinity rate)', 'feature352 (user rate)', 'feature53 (row score)']
+gains = [522097, 311497, 240067, 196662, 162164, 140792, 120232, 94780]
+cd.categories = list(reversed(names))
+cd.add_series('Total gain', [g / 1000 for g in reversed(gains)])
+gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.6), Inches(6.9), Inches(5.2), cd)
+ch = gf.chart
+style_chart(ch, legend=False, size=11)
+ch.has_title = True
+ch.chart_title.text_frame.text = 'Top features by gain (depth-12 XGBoost, thousands)'
+ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(13)
+ch.chart_title.text_frame.paragraphs[0].runs[0].font.bold = True
+ser = ch.plots[0].series[0]
+ser.format.fill.solid(); ser.format.fill.fore_color.rgb = TEAL
+for idx in (6, 4):
+    pt = ser.points[idx]
+    pt.format.fill.solid(); pt.format.fill.fore_color.rgb = ORANGE
+ch.value_axis.has_major_gridlines = False
+ch.plots[0].gap_width = 50
+bullets(s, [
+    '7 user × 7 video vectors → 49 cosines and 49 dot + bias scores, plus vector norms.',
+    'Neural nets also see 91 pairwise vector comparisons.',
+    'Best single similarity alone: AUC 0.703.',
+    'Adding a cosine-based XGBoost to S004: +0.00077 validation, +0.00101 public (S022).',
+], 7.8, 1.9, 5.1, 4.8, size=17, gap=12)
+
+# 8. Duration ---------------------------------------------------------------
+s = new_slide('Idea 2: compare the video to the viewer’s habits', '2 · Key ideas', notes=(
+    "Video length is the single most important feature: short videos are watched about twice as often. "
+    "But length matters relative to how long this viewer usually watches. I built 36 features comparing the video's duration "
+    "with 18 watch-time history fields, as differences and log-ratios. That lifted a depth-6 XGBoost by 0.0003 AUC on its own."))
+cd = CategoryChartData()
+cd.categories = ['Videos ≤ 60 s', 'Videos > 60 s']
+cd.add_series('Watch rate', (0.0713, 0.0371))
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.8), Inches(1.7), Inches(5.2), Inches(4.9), cd)
+ch = gf.chart
+style_chart(ch, legend=False, size=13)
+ser = ch.plots[0].series[0]
+ser.format.fill.solid(); ser.format.fill.fore_color.rgb = ORANGE
+ser.points[1].format.fill.solid(); ser.points[1].format.fill.fore_color.rgb = GREY
+ch.value_axis.tick_labels.number_format = '0%'
+ch.value_axis.tick_labels.number_format_is_linked = False
+ch.value_axis.has_major_gridlines = False
+ch.value_axis.maximum_scale = 0.08
+pl = ch.plots[0]
+pl.has_data_labels = True
+pl.data_labels.number_format = '0.0%'
+pl.data_labels.number_format_is_linked = False
+pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+pl.data_labels.font.size = Pt(16)
+pl.data_labels.font.bold = True
+pl.gap_width = 80
+bullets(s, [
+    'Short videos are watched about twice as often (training data, earlier fold).',
+    '36 features: duration vs 18 viewer watch-time fields, as difference and log-ratio.',
+    'Depth-6 XGBoost: 0.84108 → 0.84138 standalone (+0.0003).',
+    'Became a permanent part of later models and blends.',
+], 6.5, 1.9, 6.4, 4.8, size=18, gap=14)
+
+# 9. Learned matches --------------------------------------------------------
+s = new_slide('Idea 3: learn how user and video spaces line up', '2 · Key ideas', notes=(
+    "User and video embeddings don't have to share axes. I learned, on training rows only, a rotation that lines up each user/video vector pair, "
+    "and a set of 24 reference matches per pair. At test time these are frozen matrix multiplies and distances on one row. "
+    "Each added a small gain, positive on both folds, and together they pushed the blend past my refit gate."))
+box(s, 0.8, 1.9, 3.6, 1.3, ['User vector + video vector', 'from one row'], fill=LIGHT, color=NAVY, size=16)
+arrow(s, 4.55, 2.35, 0.7, 0.45)
+box(s, 5.4, 1.9, 3.3, 1.3, ['Frozen rotation / landmarks', 'fitted on training rows only'], fill=TEAL, size=16)
+arrow(s, 8.85, 2.35, 0.7, 0.45)
+box(s, 9.7, 1.9, 3.1, 1.3, ['Match features', '60 aligned + 72 distances'], fill=NAVY, size=16)
+table(s, [
+    ['Added to the blend', 'Earlier fold Δ', 'Primary fold Δ'],
+    ['Paired rotations (10% XGBoost)', '+0.000019', '+0.000038'],
+    ['Match landmarks (5% XGBoost)', '+0.000003', '+0.000011'],
+    ['Combined result (S024)', '+0.000343 vs S023 base*', '+0.000307 vs S023 base*'],
+], 0.8, 3.7, 11.9, [5.3, 3.3, 3.3], size=15, row_h=0.5, highlight=3)
+text(s, '*Validation gain of the full S024 recipe over S023, including the duration and neural additions. Small steps, but positive on both folds every time.', 0.8, 5.9, 11.9, 0.8, size=14, color=GREY)
+
+# 10. Model families ---------------------------------------------------------
+s = new_slide('Different models, useful disagreement', '2 · Key ideas', notes=(
+    "I combined trees and neural networks because they make different mistakes. This chart plots each model's AUC against how closely it agrees "
+    "with my base ensemble. The quantile MLP is weak on its own, 0.827, but because it disagrees, it earned a 5% weight. "
+    "My strongest single models were an XGBoost on 1,240 row features and a TabM network with periodic numeric embeddings."))
+xy = XyChartData()
+trees = [('Depth-12', 0.9847, 0.840288), ('Depth-12 rich', 0.9860, 0.840863), ('Depth-6', 0.9871, 0.840651), ('Depth-6 rich', 0.9882, 0.841080),
+         ('Duration', 0.9866, 0.840999), ('Compact', 0.9840, 0.840487), ('Rotations', 0.9841, 0.840538), ('Landmarks', 0.9844, 0.840564)]
+other = [('CatBoost', 0.9659, 0.839248)]
+nets = [('Gated MLP', 0.9495, 0.826736), ('Quantile MLP', 0.9354, 0.826678)]
+for name, pts in (('XGBoost trees', trees), ('CatBoost', other), ('Neural MLPs', nets)):
+    se = xy.add_series(name)
+    for _, x, y in pts:
+        se.add_data_point(x, y)
+gf = s.shapes.add_chart(XL_CHART_TYPE.XY_SCATTER, Inches(0.6), Inches(1.6), Inches(6.6), Inches(5.2), xy)
+ch = gf.chart
+style_chart(ch, size=11)
+for ser, color, pts in zip(ch.plots[0].series, (TEAL, GREY, ORANGE), (trees, other, nets)):
+    ser.marker.style = XL_MARKER_STYLE.CIRCLE
+    ser.marker.size = 10
+    ser.marker.format.fill.solid(); ser.marker.format.fill.fore_color.rgb = color
+    ser.marker.format.line.color.rgb = color
+    ser.format.line.fill.background()
+    if color != TEAL:
+        for i, (nm, _, _) in enumerate(pts):
+            dl = ser.points[i].data_label
+            dl.has_text_frame = True
+            dl.text_frame.text = nm
+            dl.position = XL_LABEL_POSITION.RIGHT
+            dl.font.size = Pt(11)
+ch.value_axis.has_title = True
+ch.value_axis.axis_title.text_frame.text = 'Standalone AUC (primary fold)'
+ch.category_axis.has_title = True
+ch.category_axis.axis_title.text_frame.text = 'Correlation with base ensemble'
+ch.value_axis.minimum_scale = 0.825
+ch.value_axis.maximum_scale = 0.843
+ch.value_axis.tick_labels.number_format = '0.000'
+ch.value_axis.tick_labels.number_format_is_linked = False
+ch.category_axis.minimum_scale = 0.93
+ch.category_axis.maximum_scale = 0.99
+ch.category_axis.tick_labels.number_format = '0.00'
+ch.category_axis.tick_labels.number_format_is_linked = False
+ch.value_axis.major_gridlines.format.line.color.rgb = RGBColor(0xE1, 0xE5, 0xEA)
+table(s, [
+    ['Strongest of each family', 'AUC'],
+    ['XGBoost, 1,240 row features', '0.84149'],
+    ['TabM k32, quantile + periodic, 2 seeds', '0.84088'],
+    ['TabM k32 base (T014)', '0.84045'],
+    ['DCNv2 rank 64, enriched', '0.83791'],
+    ['Quantile gated MLP', '0.82668'],
+], 7.6, 1.8, 5.3, [4.1, 1.2], size=13, row_h=0.46)
+text(s, 'Weak alone ≠ useless: low-correlation models still earned blend weight.', 7.6, 4.85, 5.3, 0.9, size=15, bold=True, color=ORANGE)
+
+# 11. Ensemble ----------------------------------------------------------------
+s = new_slide('The final model: 19 models, one row at a time', '3 · Main steps', notes=(
+    "The ensemble grew in three stages, each one validated on both folds before I refit it on all data. "
+    "Every combination is a fixed, per-row average of probabilities or log-odds, so the score for a row never depends on other rows in the test set."))
+box(s, 0.7, 1.8, 3.7, 2.9, ['Stage 1 · S004 base', '4 models', 'TabM k32 45% · TabM k8 22.5%', 'DCNv2 22.5% · LightGBM 10%'], fill=GREY, size=17)
+arrow(s, 4.55, 3.0, 0.6, 0.45)
+box(s, 5.3, 1.8, 3.7, 2.9, ['Stage 2 · S024', '+11 models = 15', '6 XGBoost views + duration,', 'rotations, landmarks, 2 MLPs', 'hybrid prob/log-odds pooling'], fill=TEAL, size=17)
+arrow(s, 9.15, 3.0, 0.6, 0.45)
+box(s, 9.9, 1.8, 3.0, 2.9, ['Stage 3 · S025', '+4 models = 19', 'log-odds blend:', '7/11 S024 · 2/11 XGB', '1/11 TabM · 1/11 DCNv2'], fill=ORANGE, size=17)
+bullets(s, [
+    'Weights chosen on the earlier fold only, then confirmed frozen on the primary fold.',
+    'All scalers, vocabularies, rotations and landmarks fitted on training data and frozen.',
+    'Pointwise blend — no test-set ranks or batch statistics.',
+], 0.7, 5.1, 12.2, 1.8, size=18)
+
+# 12. What didn't work --------------------------------------------------------
+s = new_slide('Ideas I tested and dropped', '4 · Results & learnings', notes=(
+    "Most ideas didn't survive both folds, and killing them quickly was as important as finding the winners. "
+    "Some, like the 24-axis rotation, looked good on one fold and lost on the other; that's exactly the kind of result my gate was designed to catch."))
+table(s, [
+    ['Idea', 'Result on validation', 'Decision'],
+    ['CatBoost with video/creator IDs', '−0.00116 blend AUC', 'Dropped: memorises IDs'],
+    ['Train-only audience/video watch-rate priors', '−0.00003 vs matched model', 'Dropped'],
+    ['Up-weighting watched rows (2×, 5×)', '+0.00002 earlier, −0.00003 primary', 'Dropped: did not transfer'],
+    ['24-axis embedding rotation', '+0.00003 earlier, −0.00003 primary', 'Kept 12 axes'],
+    ['Separate models for short/long videos', '+0.000008 primary', 'Too small to ship'],
+    ['Category embeddings and explicit crosses', '+0.000003 / −0.000007', 'Dropped'],
+    ['Enriched LightGBM in the blend', '−0.00001 primary', 'Dropped'],
+], 0.7, 1.6, 12.0, [5.0, 4.0, 3.0], size=14, row_h=0.6)
+
+# 13. Serving ---------------------------------------------------------------
+s = new_slide('Production: pick accuracy vs latency', '4 · Results & learnings', notes=(
+    "All three options are row-independent and were scored as late submissions. The 19-model ensemble reproduced on CPU gets exactly 0.83747. "
+    "The best six models keep essentially all of it, 0.83740, at about 19 milliseconds per request. A single depth-10 XGBoost distilled from the ensemble, "
+    "trained on real labels plus the ensemble's soft labels on unlabeled rows, gets 0.83684 at about 2.8 milliseconds and scores a million rows in 39 seconds. "
+    "Per-request latency is on one M1 CPU. The 19-model latency is dominated by a generic scikit-learn preprocessing step that I would rewrite for serving."))
+table(s, [
+    ['Option', 'Models', 'Private AUC', 'Latency / request', '1.04M rows (CPU)'],
+    ['S025 ensemble (reproduced on CPU)', '19', '0.83747', '~530 ms*', '22 min'],
+    ['Best subset', '6', '0.83740', '~19 ms', '~7 min'],
+    ['Distilled XGBoost (depth 10)', '1', '0.83684', '~2.8 ms', '39 s'],
+], 0.7, 1.75, 12.0, [4.4, 1.3, 1.9, 2.3, 2.1], size=16, row_h=0.6, highlight=3)
+bullets(s, [
+    'All late submissions; same row-only features; latency on one Apple M1 CPU, one request = one row.',
+    '6 models (3 XGBoost, quantile MLP, quantile TabM, DCNv2) keep 99.99% of the ensemble AUC at 1/3 of the compute.',
+    'Distillation: one depth-10 XGBoost trained on labels + the ensemble’s soft labels (3× weight) on unlabeled test rows.',
+    '*Dominated by generic scikit-learn preprocessing of 4 base models; ~50 ms once rewritten as lookups.',
+], 0.7, 4.6, 12.0, 2.3, size=16, gap=8)
+
+# 14. Lessons ----------------------------------------------------------------
+s = new_slide('What I learned', '4 · Results & learnings', notes=(
+    "Three lessons: trust a forward-in-time validation more than the public board; diversity between model families beat tuning any one model; "
+    "and decide quickly what to kill. If I continued, I'd try training-only distillation from a request-aware teacher if that's allowed, "
+    "validate further ahead in time to match the test horizon, and compress the ensemble into one or two models for serving."))
+card(s, 0.8, 1.8, 3.8, 2.6, 'Validate forward', 'Private tracked validation at every\nstep; the ~0.005 gap was uniform', big_size=24)
+card(s, 4.8, 1.8, 3.8, 2.6, 'Diversity > tuning', 'Different model families and\nre-weighting gave the biggest jumps', big_size=24)
+card(s, 8.8, 1.8, 3.8, 2.6, 'Kill ideas fast', 'Most experiments failed the\ntwo-fold gate — on purpose', big_size=24)
+text(s, 'Next steps', 0.8, 4.75, 4, 0.4, size=18, bold=True, color=ORANGE)
+bullets(s, [
+    'Training-only distillation from a request-aware teacher, if allowed (serving stays row-only).',
+    'Validate further ahead in time to match the 78-hour test horizon.',
+    'Compress the ensemble into 1–2 models for real-time serving.',
+], 0.8, 5.15, 12.0, 1.8, size=17)
+
+# 15. Thank you ---------------------------------------------------------------
+page['n'] += 1
+s = prs.slides.add_slide(BLANK)
+bg = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+bg.fill.solid(); bg.fill.fore_color.rgb = NAVY; bg.line.fill.background(); bg.shadow.inherit = False
+text(s, 'Thank you', 0.8, 1.6, 11.5, 1.0, size=48, bold=True, color=WHITE)
+text(s, 'Questions?', 0.8, 2.6, 11.5, 0.8, size=28, color=ORANGE)
+text(s, [
+    'Code & write-up:  github.com/dgattupalli696/sharechat-recsys/tree/main/final_s025',
+    'Trained models:  github.com/dgattupalli696/sharechat-recsys/releases/tag/s025-final',
+    'Final submission S025 (58816244):  0.83747 private  ·  0.83562 public  ·  0.84241 validation',
+], 0.8, 4.0, 11.8, 2.0, size=18, color=RGBColor(0xC9, 0xD3, 0xE0))
+s.notes_slide.notes_text_frame.text = 'Thank you. Happy to take questions.'
+
+# 16. Pipeline ----------------------------------------------------------------
+s = new_slide('From raw rows to a submission', '3 · Main steps', notes=(
+    "Here is the whole pipeline end to end. Data: train and test parquet, with request_id dropped before anything else. "
+    "Features: built from one row only, up to 1,240 per row. Training: 19 models on Kaggle T4 GPUs. "
+    "Validation: two forward-in-time folds with a promotion gate. Submission: refit on all labeled rows, freeze every preprocessor, "
+    "score each test row and blend with a fixed formula. I'll run exactly this inference path live in the demo."))
+steps = [
+    ('Data', ['1.54M train', '1.04M test', 'request_id', 'dropped first'], GREY),
+    ('Features', ['≤1,240 per row', 'raw fields', '49 cosines', 'duration, rates'], TEAL),
+    ('Training', ['19 models', '10 XGBoost', '1 LightGBM', '4 TabM', '2 DCN · 2 MLP'], NAVY),
+    ('Validation', ['2 forward folds', 'promotion gate', 'both folds +'], TEAL),
+    ('Submission', ['refit all rows', 'frozen prep', 'pointwise blend'], ORANGE),
+]
+for i, (head, lines, fill) in enumerate(steps):
+    left = 0.6 + i * 2.5
+    box(s, left, 1.9, 2.15, 2.6, [head, *lines], fill=fill, size=20)
+    if i < 4:
+        arrow(s, left + 2.17, 3.0, 0.3, 0.4)
+bullets(s, [
+    'Everything a test row needs is computed from that row plus parameters frozen from training data.',
+    'Same code path for validation, the Kaggle submission and the live demo.',
+], 0.6, 5.0, 12.2, 1.6, size=18)
+
+# 17. Live demo -----------------------------------------------------------------
+s = new_slide('Live demo: reproduce the private score', 'Demo', notes=(
+    "Now I'll switch to the laptop. First, all 19 models rescore a slice of the test set from scratch on CPU and match the scores "
+    "they produced on Kaggle. Then I'll build the full submission file and make a late submission to show the private score."))
+for i, (num, head, sub) in enumerate([
+    ('1', 'Set up', 'uv sync\npinned, CPU only'),
+    ('2', 'Rescore', '19 models, 50k rows\nmatch Kaggle scores'),
+    ('3', 'Full test', '--rows all\n→ submission.csv'),
+    ('4', 'Submit', 'late submission\n0.83747 reproduced'),
+]):
+    card(s, 0.7 + i * 3.1, 1.9, 2.85, 2.6, head, sub, big_size=24, small_size=15)
+    text(s, num, 0.85 + i * 3.1, 2.0, 0.5, 0.5, size=18, bold=True, color=GREY)
+text(s, 'Code, models and environment: github.com/dgattupalli696/sharechat-recsys  ·  backup on USB', 0.7, 5.1, 12, 0.5, size=17, color=NAVY)
+
+# Reorder into the four requested sections, then number the pages.
+order = [0, 1, 2, 3, 6, 7, 8, 9, 15, 4, 10, 5, 11, 12, 13, 16, 14]
+ids = prs.slides._sldIdLst
+items = list(ids)
+assert len(items) == len(order)
+for el in items:
+    ids.remove(el)
+for k in order:
+    ids.append(items[k])
+for n, slide in enumerate(prs.slides, 1):
+    if 1 < n < len(prs.slides):
+        text(slide, str(n), 12.6, 7.0, 0.5, 0.3, size=11, color=GREY, align=PP_ALIGN.RIGHT)
+
+prs.save(OUT)
+print('Saved', OUT, 'with', len(prs.slides), 'slides')
