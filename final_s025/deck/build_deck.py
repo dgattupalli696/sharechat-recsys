@@ -9,7 +9,8 @@ from pptx import Presentation
 from pptx.chart.data import CategoryChartData, XyChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_LABEL_POSITION
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
+from pptx.enum.dml import MSO_LINE
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.util import Inches, Pt
 
@@ -186,20 +187,27 @@ s.notes_slide.notes_text_frame.text = (
 
 # 2. Hook --------------------------------------------------------------------
 s = new_slide('I had 0.886. Then I deleted it.', '1 · Approach', notes=(
-    "My first row-only baseline, S001 CatBoost, scored 0.807 public. Then, like many teams, I added request context: how many videos were in the same request "
+    "My first row-only baseline, S001 CatBoost, scored 0.809 private. Then, like many teams, I added request context: how many videos were in the same request "
     "and how each ranked against the others. That got me to 0.886 public. When the hosts clarified that the serving model must not use request_id or request grouping, "
-    "I deleted those features and rebuilt with row-only models, ending at 0.837 private. Everything in this talk is about that rebuild."))
-card(s, 0.8, 1.9, 3.2, 2.4, '0.80699', 'First row-only baseline\n(S001, CatBoost)', big_color=GREY)
-arrow(s, 4.15, 2.85, 0.7, 0.5)
-card(s, 5.0, 1.9, 3.4, 2.4, '0.88648', 'Public AUC with request context\n(other rows in the same request)', big_color=RED)
-arrow(s, 8.65, 2.85, 1.1, 0.5, color=ORANGE)
-text(s, ['Host clarification:', 'row-only rebuild'], 8.4, 2.05, 1.6, 0.7, size=11, bold=True, color=ORANGE, align=PP_ALIGN.CENTER)
-card(s, 10.0, 1.9, 2.9, 2.4, '0.83747', 'Final private, row-only\n(S025)', big_color=ORANGE, big_size=30)
+    "I deleted those features and went back to the row-only path from S001. Seven row-only submissions later, S025 reached 0.837 private. Everything in this talk is about that climb."))
+# Left: row-only start. Top: request-context detour (deleted). Bottom: row-only climb to the final score.
+card(s, 0.7, 2.55, 2.9, 2.1, '0.80888', 'S001 · first row-only\nbaseline (CatBoost)', big_color=GREY, big_size=30)
+card(s, 5.1, 1.45, 3.1, 1.75, '0.88648', 'Request context (public)\ndeleted', big_color=RED, big_size=28)
+up = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(3.65), Inches(2.9), Inches(5.05), Inches(2.3))
+up.line.color.rgb = GREY; up.line.width = Pt(3); up.line.dash_style = MSO_LINE.DASH
+text(s, 'tried request features', 3.3, 2.05, 2.0, 0.4, size=11, bold=True, color=GREY, align=PP_ALIGN.CENTER)
+back = s.shapes.add_shape(MSO_SHAPE.LEFT_ARROW, Inches(3.75), Inches(3.3), Inches(4.4), Inches(0.38))
+back.fill.solid(); back.fill.fore_color.rgb = RED; back.line.fill.background(); back.shadow.inherit = False
+text(s, 'host clarification: back to S001, row-only', 4.0, 3.68, 4.2, 0.35, size=11, bold=True, color=RED, align=PP_ALIGN.CENTER)
+climb = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(3.75), Inches(4.25), Inches(6.1), Inches(0.55))
+climb.fill.solid(); climb.fill.fore_color.rgb = ORANGE; climb.line.fill.background(); climb.shadow.inherit = False
+text(s, 'row-only climb, 7 steps (S002 to S025): +0.0286 private, up at every step', 3.65, 4.8, 6.3, 0.4,
+     size=12, bold=True, color=ORANGE, align=PP_ALIGN.CENTER)
+card(s, 10.0, 2.55, 2.9, 2.1, '0.83747', 'S025 · final\n(private, row-only)', big_color=ORANGE, big_size=30)
 bullets(s, [
-    'Host clarification: the model predicting the test set must not use features derived from request_id or request grouping.',
+    'Host clarification: the model predicting the test set must not use request_id or request grouping.',
     'That matches real serving: each impression is scored on its own.',
-    'I kept the 0.886 run only as a reference and rebuilt the solution around one-row inputs.',
-], 0.8, 4.8, 11.8, 2.0, size=18)
+], 0.7, 5.45, 12.2, 1.3, size=16, gap=6)
 
 # 3. Problem -----------------------------------------------------------------
 s = new_slide('The task: will this user watch this video?', '1 · Approach', notes=(
