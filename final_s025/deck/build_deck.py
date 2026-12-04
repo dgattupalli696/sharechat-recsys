@@ -273,7 +273,7 @@ bullets(s, [
 ], 0.8, 3.9, 11.8, 3.0, size=18)
 
 # 6. Staircase ---------------------------------------------------------------
-s = new_slide('Validation predicted the private leaderboard', '4 · Results', notes=(
+s = new_slide('Validation predicted the private leaderboard', '2 · Key ideas', notes=(
     "This is the slide I'm proudest of. Eight row-only submissions, and validation, public and private moved together every time. "
     "From the CatBoost baseline S001 to S025 I gained 0.0286 private AUC: big jumps from better architectures first, then steady ensemble gains. From S003 on, the private score sits about 0.005 below validation, "
     "because test is further ahead in time; the gap was uniform, so the ranking of my ideas held."))
@@ -568,7 +568,7 @@ bullets(s, [
 ], 0.6, 5.0, 12.2, 1.6, size=18)
 
 # Reorder into the four requested sections, then number the pages.
-order = [0, 1, 2, 3, 6, 7, 8, 4, 9, 15, 10, 5, 11, 12, 13, 14]
+order = [0, 1, 2, 3, 6, 7, 8, 4, 5, 9, 15, 10, 11, 12, 13, 14]
 ids = prs.slides._sldIdLst
 items = list(ids)
 assert len(items) == len(order)
