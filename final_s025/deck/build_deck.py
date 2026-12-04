@@ -179,7 +179,7 @@ stripe.fill.solid(); stripe.fill.fore_color.rgb = ORANGE; stripe.line.fill.backg
 text(s, 'SHARECHAT RECSYS CHALLENGE 2026 · FINALIST PRESENTATION', 0.8, 1.2, 11.5, 0.4, size=14, bold=True, color=ORANGE)
 text(s, 'Predicting Watches One Row at a Time', 0.8, 1.8, 11.5, 1.2, size=44, bold=True, color=WHITE)
 text(s, 'How a validation process I trusted improved my score at every step, without request context', 0.8, 3.0, 11.5, 0.9, size=20, color=RGBColor(0xC9, 0xD3, 0xE0))
-text(s, '0.83747 private ROC AUC  ·  strictly row-independent  ·  19 models, reproducible', 0.8, 4.2, 11.5, 0.6, size=20, bold=True, color=WHITE)
+text(s, '0.83747 private ROC AUC  ·  strictly row-independent  ·  fully reproducible', 0.8, 4.2, 11.5, 0.6, size=20, bold=True, color=WHITE)
 text(s, 'Dheeraj Gattupalli   |   Team dheerajgattupalli   |   ShareChat HQ, Bangalore   |   5 December 2026', 0.8, 5.5, 11.5, 0.5, size=16, color=RGBColor(0xC9, 0xD3, 0xE0))
 s.notes_slide.notes_text_frame.text = (
     "Thank you for having me. In the next 30 minutes I'll walk through how I predicted watches for each impression "
