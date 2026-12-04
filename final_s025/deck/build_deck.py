@@ -431,7 +431,7 @@ for name, pts in (('Trees (XGBoost, LightGBM)', trees), ('Neural (TabM, DCNv2, M
 gf = s.shapes.add_chart(XL_CHART_TYPE.XY_SCATTER, Inches(0.6), Inches(1.6), Inches(6.6), Inches(5.2), xy)
 ch = gf.chart
 style_chart(ch, size=11)
-show = {'LightGBM', 'Quantile MLP', 'Gated MLP', 'DCNv2 r64', 'XGB 1,240 feats'}
+show = {'LightGBM', 'Quantile MLP', 'Gated MLP', 'DCNv2 r64'}
 for ser, color, pts in zip(ch.plots[0].series, (TEAL, ORANGE), (trees, nets)):
     ser.marker.style = XL_MARKER_STYLE.CIRCLE
     ser.marker.size = 10
@@ -443,7 +443,7 @@ for ser, color, pts in zip(ch.plots[0].series, (TEAL, ORANGE), (trees, nets)):
             dl = ser.points[i].data_label
             dl.has_text_frame = True
             dl.text_frame.text = nm
-            dl.position = XL_LABEL_POSITION.ABOVE if nm == 'Gated MLP' else (XL_LABEL_POSITION.LEFT if nm == 'XGB 1,240 feats' else XL_LABEL_POSITION.RIGHT)
+            dl.position = {'Quantile MLP': XL_LABEL_POSITION.LEFT, 'Gated MLP': XL_LABEL_POSITION.RIGHT, 'LightGBM': XL_LABEL_POSITION.RIGHT}.get(nm, XL_LABEL_POSITION.LEFT)
             dl.font.size = Pt(11)
 ch.value_axis.has_title = True
 ch.value_axis.axis_title.text_frame.text = 'AUC alone (held-out)'
@@ -460,6 +460,7 @@ ch.category_axis.major_unit = 0.01
 ch.category_axis.tick_labels.number_format = '0.00'
 ch.category_axis.tick_labels.number_format_is_linked = False
 ch.value_axis.major_gridlines.format.line.color.rgb = RGBColor(0xE1, 0xE5, 0xEA)
+text(s, '10 XGBoost + 4 TabM, all 0.99+', 2.6, 1.55, 3.4, 0.35, size=11, bold=True, color=NAVY, align=PP_ALIGN.RIGHT)
 bullets(s, [
     'Spearman: do two models rank rows the same way? (AUC only depends on ranking.)',
     'XGBoost models all agree (0.99 or higher): more of them adds little.',
