@@ -537,14 +537,6 @@ bullets(s, [
 ], 0.7, 4.6, 12.0, 2.3, size=16, gap=8)
 
 # 14. Lessons ----------------------------------------------------------------
-s = new_slide('What I learned', '4 · Results & learnings', notes=(
-    "Three lessons: trust a forward-in-time validation more than the public board; diversity between model families beat tuning any one model; "
-    "and decide quickly what to kill."))
-card(s, 0.8, 2.3, 3.8, 3.2, 'Validate forward', 'Private tracked validation at every\nstep; the ~0.005 gap was uniform', big_size=24)
-card(s, 4.8, 2.3, 3.8, 3.2, 'Diversity beats tuning', 'Different model families and\nre-weighting gave the biggest jumps', big_size=24)
-card(s, 8.8, 2.3, 3.8, 3.2, 'Kill ideas fast', 'Most experiments failed the\ntwo-fold gate, by design', big_size=24)
-
-
 # 15. Thank you ---------------------------------------------------------------
 page['n'] += 1
 s = prs.slides.add_slide(BLANK)
@@ -583,7 +575,7 @@ bullets(s, [
 ], 0.6, 5.0, 12.2, 1.6, size=18)
 
 # Reorder into the four requested sections, then number the pages.
-order = [0, 1, 2, 3, 6, 7, 8, 4, 5, 9, 15, 10, 11, 12, 13, 14]
+order = [0, 1, 2, 3, 6, 7, 8, 4, 5, 9, 14, 10, 11, 12, 13]
 ids = prs.slides._sldIdLst
 items = list(ids)
 assert len(items) == len(order)
