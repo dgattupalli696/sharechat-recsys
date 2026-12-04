@@ -188,10 +188,10 @@ s.notes_slide.notes_text_frame.text = (
 s = new_slide('I had 0.886. Then I deleted it.', '1 · Approach', notes=(
     "Early on, like many teams, I used request context: how many videos were in the same request and how each ranked against the others. "
     "That got me to 0.886 public. When the hosts clarified that the serving model must not use request_id or request grouping, "
-    "I restarted from a row-only model at 0.833. Everything in this talk is about the climb from there."))
+    "I went back to row-only models: my first row-only baseline, S001 CatBoost, was 0.807 public and S003 TabM 0.833. Everything in this talk is about the climb from there."))
 card(s, 0.8, 1.9, 3.6, 2.4, '0.88648', 'Public AUC with request context\n(other rows in the same request)', big_color=RED)
 arrow(s, 4.6, 2.85, 0.9, 0.5)
-card(s, 5.7, 1.9, 3.6, 2.4, '0.83349', 'Restart: one row at a time\n(S003, single TabM)', big_color=GREY)
+card(s, 5.7, 1.9, 3.6, 2.4, '0.80699 | 0.83349', 'One row at a time (public)\nS001 CatBoost | S003 TabM', big_color=GREY, big_size=24)
 arrow(s, 9.5, 2.85, 0.9, 0.5, color=ORANGE)
 card(s, 10.6, 1.9, 2.3, 2.4, '0.83747', 'Final private\n(S025)', big_color=ORANGE, big_size=28)
 bullets(s, [
