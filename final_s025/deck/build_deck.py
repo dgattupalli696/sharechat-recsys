@@ -177,9 +177,9 @@ stripe = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, Inches(5.1), prs.slide_width
 stripe.fill.solid(); stripe.fill.fore_color.rgb = ORANGE; stripe.line.fill.background(); stripe.shadow.inherit = False
 text(s, 'SHARECHAT RECSYS CHALLENGE 2026 · FINALIST PRESENTATION', 0.8, 1.2, 11.5, 0.4, size=14, bold=True, color=ORANGE)
 text(s, 'Predicting Watches One Row at a Time', 0.8, 1.8, 11.5, 1.2, size=44, bold=True, color=WHITE)
-text(s, 'How a validation process I trusted beat my own score six times — without request context', 0.8, 3.0, 11.5, 0.9, size=20, color=RGBColor(0xC9, 0xD3, 0xE0))
+text(s, 'How a validation process I trusted improved my score at every step, without request context', 0.8, 3.0, 11.5, 0.9, size=20, color=RGBColor(0xC9, 0xD3, 0xE0))
 text(s, '0.83747 private ROC AUC  ·  strictly row-independent  ·  19 models, reproducible', 0.8, 4.2, 11.5, 0.6, size=20, bold=True, color=WHITE)
-text(s, 'Dheeraj Gattupalli  ·  Team dheerajgattupalli  ·  ShareChat HQ, Bangalore  ·  5 December 2026', 0.8, 5.5, 11.5, 0.5, size=16, color=RGBColor(0xC9, 0xD3, 0xE0))
+text(s, 'Dheeraj Gattupalli   |   Team dheerajgattupalli   |   ShareChat HQ, Bangalore   |   5 December 2026', 0.8, 5.5, 11.5, 0.5, size=16, color=RGBColor(0xC9, 0xD3, 0xE0))
 s.notes_slide.notes_text_frame.text = (
     "Thank you for having me. In the next 30 minutes I'll walk through how I predicted watches for each impression "
     "using only the information in that single row, and why a disciplined validation process mattered more than any single model.")
@@ -196,7 +196,7 @@ arrow(s, 9.5, 2.85, 0.9, 0.5, color=ORANGE)
 card(s, 10.6, 1.9, 2.3, 2.4, '0.83747', 'Final private\n(S025)', big_color=ORANGE, big_size=28)
 bullets(s, [
     'Host clarification: the model predicting the test set must not use features derived from request_id or request grouping.',
-    'That matches real serving — each impression is scored on its own.',
+    'That matches real serving: each impression is scored on its own.',
     'I kept the 0.886 run only as a reference and rebuilt the solution around one-row inputs.',
 ], 0.8, 4.8, 11.8, 2.0, size=18)
 
@@ -239,8 +239,8 @@ ch.category_axis.axis_title.text_frame.text = 'Videos in the request'
 ch.plots[0].gap_width = 60
 bullets(s, [
     'Request size alone: AUC 0.757.',
-    'Within-request ranks: LightGBM 0.829 → 0.883.',
-    'At serving, each row arrives alone — none of this exists.',
+    'Within-request ranks: LightGBM from 0.829 to 0.883.',
+    'At serving, each row arrives alone: none of this exists.',
     'Goal: recover what I can from the row itself.',
 ], 7.7, 2.0, 5.2, 4.5, size=20, gap=14)
 
@@ -305,7 +305,7 @@ table(s, [
     ['S024', '+ duration, matches', '0.83733'],
     ['S025', '+ enriched XGB, TabM, DCN', '0.83747'],
 ], 8.5, 1.7, 4.4, [0.8, 2.6, 1.0], size=12, row_h=0.45, highlight=8)
-text(s, '+0.0286 private AUC from S001 to S025, rising at every one of 8 steps', 8.5, 6.0, 4.4, 0.9, size=15, bold=True, color=ORANGE)
+text(s, '+0.0286 private AUC from S001 to S025, rising at every one of 7 steps', 8.5, 6.0, 4.4, 0.9, size=15, bold=True, color=ORANGE)
 
 # 7. Embedding geometry -----------------------------------------------------
 s = new_slide('Idea 1: does this user match this video?', '2 · Key ideas', notes=(
@@ -332,7 +332,7 @@ for idx in (6, 4):
 ch.value_axis.has_major_gridlines = False
 ch.plots[0].gap_width = 50
 bullets(s, [
-    '7 user × 7 video vectors → 49 cosines and 49 dot + bias scores, plus vector norms.',
+    '7 user × 7 video vectors give 49 cosines and 49 dot + bias scores, plus vector norms.',
     'Neural nets also see 91 pairwise vector comparisons.',
     'Best single similarity alone: AUC 0.703.',
     'Adding a cosine-based XGBoost to S004: +0.00077 validation, +0.00101 public (S022).',
@@ -344,7 +344,7 @@ s = new_slide('Idea 2: compare the video to the viewer’s habits', '2 · Key id
     "But length matters relative to how long this viewer usually watches. I built 36 features comparing the video's duration "
     "with 18 watch-time history fields, as differences and log-ratios. That lifted a depth-6 XGBoost by 0.0003 AUC on its own."))
 cd = CategoryChartData()
-cd.categories = ['Videos ≤ 60 s', 'Videos > 60 s']
+cd.categories = ['Videos up to 60 s', 'Videos over 60 s']
 cd.add_series('Watch rate', (0.0713, 0.0371))
 gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.8), Inches(1.7), Inches(5.2), Inches(4.9), cd)
 ch = gf.chart
@@ -367,7 +367,7 @@ pl.gap_width = 80
 bullets(s, [
     'Short videos are watched about twice as often (training data, earlier fold).',
     '36 features: duration vs 18 viewer watch-time fields, as difference and log-ratio.',
-    'Depth-6 XGBoost: 0.84108 → 0.84138 standalone (+0.0003).',
+    'Depth-6 XGBoost: 0.84108 to 0.84138 standalone (+0.0003).',
     'Became a permanent part of later models and blends.',
 ], 6.5, 1.9, 6.4, 4.8, size=18, gap=14)
 
@@ -440,7 +440,7 @@ table(s, [
     ['DCNv2 rank 64, enriched', '0.83791'],
     ['Quantile gated MLP', '0.82668'],
 ], 7.6, 1.8, 5.3, [4.1, 1.2], size=13, row_h=0.46)
-text(s, 'Weak alone ≠ useless: low-correlation models still earned blend weight.', 7.6, 4.85, 5.3, 0.9, size=15, bold=True, color=ORANGE)
+text(s, 'Weak alone doesn’t mean useless: low-correlation models still earned blend weight.', 7.6, 4.85, 5.3, 0.9, size=15, bold=True, color=ORANGE)
 
 # 11. Ensemble ----------------------------------------------------------------
 s = new_slide('The final model: 19 models, one row at a time', '3 · Main steps', notes=(
@@ -454,7 +454,7 @@ box(s, 9.9, 1.8, 3.0, 2.9, ['Stage 3 · S025', '+4 models = 19', 'log-odds blend
 bullets(s, [
     'Weights chosen on the earlier fold only, then confirmed frozen on the primary fold.',
     'All scalers, vocabularies, rotations and landmarks fitted on training data and frozen.',
-    'Pointwise blend — no test-set ranks or batch statistics.',
+    'Pointwise blend: no test-set ranks or batch statistics.',
 ], 0.7, 5.1, 12.2, 1.8, size=18)
 
 # 12. What didn't work --------------------------------------------------------
@@ -466,7 +466,7 @@ table(s, [
     ['CatBoost with video/creator IDs', '−0.00116 blend AUC', 'Dropped: memorises IDs'],
     ['Train-only audience/video watch-rate priors', '−0.00003 vs matched model', 'Dropped'],
     ['Up-weighting watched rows (2×, 5×)', '+0.00002 earlier, −0.00003 primary', 'Dropped: did not transfer'],
-    ['24-axis embedding rotation', '+0.00003 earlier, −0.00003 primary', 'Kept 12 axes'],
+    ['24-axis embedding rotation', '+0.00003 earlier, −0.00003 primary', 'Dropped 24 axes (kept 12)'],
     ['Separate models for short/long videos', '+0.000008 primary', 'Too small to ship'],
     ['Category embeddings and explicit crosses', '+0.000003 / −0.000007', 'Dropped'],
     ['Enriched LightGBM in the blend', '−0.00001 primary', 'Dropped'],
@@ -494,17 +494,11 @@ bullets(s, [
 # 14. Lessons ----------------------------------------------------------------
 s = new_slide('What I learned', '4 · Results & learnings', notes=(
     "Three lessons: trust a forward-in-time validation more than the public board; diversity between model families beat tuning any one model; "
-    "and decide quickly what to kill. If I continued, I'd try training-only distillation from a request-aware teacher if that's allowed, "
-    "validate further ahead in time to match the test horizon, and compress the ensemble into one or two models for serving."))
-card(s, 0.8, 1.8, 3.8, 2.6, 'Validate forward', 'Private tracked validation at every\nstep; the ~0.005 gap was uniform', big_size=24)
-card(s, 4.8, 1.8, 3.8, 2.6, 'Diversity > tuning', 'Different model families and\nre-weighting gave the biggest jumps', big_size=24)
-card(s, 8.8, 1.8, 3.8, 2.6, 'Kill ideas fast', 'Most experiments failed the\ntwo-fold gate — on purpose', big_size=24)
-text(s, 'Next steps', 0.8, 4.75, 4, 0.4, size=18, bold=True, color=ORANGE)
-bullets(s, [
-    'Training-only distillation from a request-aware teacher, if allowed (serving stays row-only).',
-    'Validate further ahead in time to match the 78-hour test horizon.',
-    'Compress the ensemble into 1–2 models for real-time serving.',
-], 0.8, 5.15, 12.0, 1.8, size=17)
+    "and decide quickly what to kill."))
+card(s, 0.8, 2.3, 3.8, 3.2, 'Validate forward', 'Private tracked validation at every\nstep; the ~0.005 gap was uniform', big_size=24)
+card(s, 4.8, 2.3, 3.8, 3.2, 'Diversity beats tuning', 'Different model families and\nre-weighting gave the biggest jumps', big_size=24)
+card(s, 8.8, 2.3, 3.8, 3.2, 'Kill ideas fast', 'Most experiments failed the\ntwo-fold gate, by design', big_size=24)
+
 
 # 15. Thank you ---------------------------------------------------------------
 page['n'] += 1
@@ -528,7 +522,7 @@ s = new_slide('From raw rows to a submission', '3 · Main steps', notes=(
     "score each test row and blend with a fixed formula. I'll run exactly this inference path live in the demo."))
 steps = [
     ('Data', ['1.54M train', '1.04M test', 'request_id', 'dropped first'], GREY),
-    ('Features', ['≤1,240 per row', 'raw fields', '49 cosines', 'duration, rates'], TEAL),
+    ('Features', ['up to 1,240/row', 'raw fields', '49 cosines', 'duration, rates'], TEAL),
     ('Training', ['19 models', '10 XGBoost', '1 LightGBM', '4 TabM', '2 DCN · 2 MLP'], NAVY),
     ('Validation', ['2 forward folds', 'promotion gate', 'both folds +'], TEAL),
     ('Submission', ['refit all rows', 'frozen prep', 'pointwise blend'], ORANGE),
@@ -543,22 +537,8 @@ bullets(s, [
     'Same code path for validation, the Kaggle submission and the live demo.',
 ], 0.6, 5.0, 12.2, 1.6, size=18)
 
-# 17. Live demo -----------------------------------------------------------------
-s = new_slide('Live demo: reproduce the private score', 'Demo', notes=(
-    "Now I'll switch to the laptop. First, all 19 models rescore a slice of the test set from scratch on CPU and match the scores "
-    "they produced on Kaggle. Then I'll build the full submission file and make a late submission to show the private score."))
-for i, (num, head, sub) in enumerate([
-    ('1', 'Set up', 'uv sync\npinned, CPU only'),
-    ('2', 'Rescore', '19 models, 50k rows\nmatch Kaggle scores'),
-    ('3', 'Full test', '--rows all\n→ submission.csv'),
-    ('4', 'Submit', 'late submission\n0.83747 reproduced'),
-]):
-    card(s, 0.7 + i * 3.1, 1.9, 2.85, 2.6, head, sub, big_size=24, small_size=15)
-    text(s, num, 0.85 + i * 3.1, 2.0, 0.5, 0.5, size=18, bold=True, color=GREY)
-text(s, 'Code, models and environment: github.com/dgattupalli696/sharechat-recsys  ·  backup on USB', 0.7, 5.1, 12, 0.5, size=17, color=NAVY)
-
 # Reorder into the four requested sections, then number the pages.
-order = [0, 1, 2, 3, 6, 7, 8, 9, 15, 4, 10, 5, 11, 12, 13, 16, 14]
+order = [0, 1, 2, 3, 6, 7, 8, 9, 15, 4, 10, 5, 11, 12, 13, 14]
 ids = prs.slides._sldIdLst
 items = list(ids)
 assert len(items) == len(order)
