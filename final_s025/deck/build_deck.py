@@ -548,13 +548,13 @@ s.notes_slide.notes_text_frame.text = 'Thank you. Happy to take questions.'
 # 16. Pipeline ----------------------------------------------------------------
 s = new_slide('From raw rows to a submission', '3 · Main steps', notes=(
     "Here is the whole pipeline end to end. Data: train and test parquet, with request_id dropped before anything else. "
-    "Features: built from one row only, up to 1,240 per row. Training: 19 models on Kaggle T4 GPUs. "
+    "Features: built from one row only, up to 1,240 per row. Training: tree models and neural networks on Kaggle T4 GPUs. "
     "Validation: two forward-in-time folds with a promotion gate. Submission: refit on all labeled rows, freeze every preprocessor, "
     "score each test row and blend with a fixed formula. I'll run exactly this inference path live in the demo."))
 steps = [
     ('Data', ['1.54M train', '1.04M test', 'request_id', 'dropped first'], GREY),
     ('Features', ['up to 1,240/row', 'raw fields', '49 cosines', 'duration, rates'], TEAL),
-    ('Training', ['19 models', '10 XGBoost', '1 LightGBM', '4 TabM', '2 DCN · 2 MLP'], NAVY),
+    ('Training', ['Kaggle T4 GPUs', 'gradient-boosted', 'trees + neural', 'networks'], NAVY),
     ('Validation', ['2 forward folds', 'promotion gate', 'both folds +'], TEAL),
     ('Submission', ['refit all rows', 'frozen prep', 'pointwise blend'], ORANGE),
 ]
