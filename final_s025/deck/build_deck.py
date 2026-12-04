@@ -186,14 +186,15 @@ s.notes_slide.notes_text_frame.text = (
 
 # 2. Hook --------------------------------------------------------------------
 s = new_slide('I had 0.886. Then I deleted it.', '1 · Approach', notes=(
-    "Early on, like many teams, I used request context: how many videos were in the same request and how each ranked against the others. "
-    "That got me to 0.886 public. When the hosts clarified that the serving model must not use request_id or request grouping, "
-    "I went back to row-only models: my first row-only baseline, S001 CatBoost, was 0.807 public. Everything in this talk is about the climb from there."))
-card(s, 0.8, 1.9, 3.6, 2.4, '0.88648', 'Public AUC with request context\n(other rows in the same request)', big_color=RED)
-arrow(s, 4.6, 2.85, 0.9, 0.5)
-card(s, 5.7, 1.9, 3.6, 2.4, '0.80699', 'Restart: one row at a time\n(S001, CatBoost baseline)', big_color=GREY)
-arrow(s, 9.5, 2.85, 0.9, 0.5, color=ORANGE)
-card(s, 10.6, 1.9, 2.3, 2.4, '0.83747', 'Final private\n(S025)', big_color=ORANGE, big_size=28)
+    "My first row-only baseline, S001 CatBoost, scored 0.807 public. Then, like many teams, I added request context: how many videos were in the same request "
+    "and how each ranked against the others. That got me to 0.886 public. When the hosts clarified that the serving model must not use request_id or request grouping, "
+    "I deleted those features and rebuilt with row-only models, ending at 0.837 private. Everything in this talk is about that rebuild."))
+card(s, 0.8, 1.9, 3.2, 2.4, '0.80699', 'First row-only baseline\n(S001, CatBoost)', big_color=GREY)
+arrow(s, 4.15, 2.85, 0.7, 0.5)
+card(s, 5.0, 1.9, 3.4, 2.4, '0.88648', 'Public AUC with request context\n(other rows in the same request)', big_color=RED)
+arrow(s, 8.65, 2.85, 1.1, 0.5, color=ORANGE)
+text(s, ['Host clarification:', 'row-only rebuild'], 8.4, 2.05, 1.6, 0.7, size=11, bold=True, color=ORANGE, align=PP_ALIGN.CENTER)
+card(s, 10.0, 1.9, 2.9, 2.4, '0.83747', 'Final private, row-only\n(S025)', big_color=ORANGE, big_size=30)
 bullets(s, [
     'Host clarification: the model predicting the test set must not use features derived from request_id or request grouping.',
     'That matches real serving: each impression is scored on its own.',
