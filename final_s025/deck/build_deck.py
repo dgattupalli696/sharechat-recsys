@@ -219,7 +219,7 @@ card(s, 6.9, 1.8, 2.8, 1.9, '~5%', 'watched\n(heavy imbalance)')
 card(s, 9.95, 1.8, 2.8, 1.9, 'ROC AUC', 'one global ranking\nacross all rows', big_size=28)
 bullets(s, [
     'Every column is masked: 584 numeric fields, categorical IDs, and 14 embedding vectors (7 user-side, 7 video-side, 32 dimensions each).',
-    'I inferred roles from behaviour: user history, user × video affinity rates, video popularity counters, video duration (feature54).',
+    'I inferred roles from behaviour: user history and rates, video-side watch rates, video biases, video duration (feature54).',
     'Test lies after training in time, so validation has to look forward in time, never sideways.',
 ], 0.8, 4.1, 11.8, 2.6, size=18)
 
@@ -320,14 +320,14 @@ text(s, '+0.0286 private AUC from S001 to S025, rising at every one of 7 steps',
 s = new_slide('Idea 1: does this user match this video?', '2 · Key ideas', notes=(
     "The dataset ships 7 user vectors and 7 video vectors. Comparing every user vector with every video vector gives 49 similarity scores, "
     "plus a dot product with adjacent bias terms. In the neural nets I add 91 pairwise vector comparisons. "
-    "The chart ranks rows using each feature alone, so 0.5 is random. My two best similarities score 0.70, level with the strongest supplied features, the user-video affinity rates. "
+    "The chart ranks rows using each feature alone, so 0.5 is random. My two best similarities score 0.70, level with the strongest supplied features, two video-side watch rates. "
     "Video duration is only 0.66 alone, yet it is the feature the trees rely on most: it matters in combination, which is the next idea. "
     "Adding a tree model built on these similarities was my first big row-only gain."))
 cd = CategoryChartData()
 # Single-feature ROC AUC on all 1,537,638 training rows (feature value used directly as the score; duration inverted).
-auc_items = [('feature53 (row score)', 0.6142), ('feature493 (user history)', 0.6549), ('feature54 (video duration)*', 0.6574),
+auc_items = [('feature53 (video bias)', 0.6142), ('feature493 (user history)', 0.6549), ('feature54 (video duration)*', 0.6574),
              ('feature352 (user rate)', 0.6833), ('cos(user30, video46)', 0.7006), ('cos(user32, video43)', 0.7016),
-             ('feature419 (affinity rate)', 0.7043), ('feature418 (affinity rate)', 0.7066)]
+             ('feature419 (video-side rate)', 0.7043), ('feature418 (video-side rate)', 0.7066)]
 cd.categories = [n for n, _ in auc_items]
 cd.add_series('ROC AUC alone', [v for _, v in auc_items])
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.6), Inches(6.9), Inches(4.9), cd)
