@@ -365,9 +365,10 @@ bullets(s, [
 
 # 8. Duration ---------------------------------------------------------------
 s = new_slide('Idea 2: compare the video to the viewer’s habits', '2 · Key ideas', notes=(
-    "Video length is the single most important feature: short videos are watched about twice as often. "
-    "But length matters relative to how long this viewer usually watches. I built 36 features comparing the video's duration "
-    "with 18 watch-time history fields, as differences and log-ratios. That lifted a depth-6 XGBoost by 0.0003 AUC on its own."))
+    "Video length is the feature the trees rely on most: short videos are watched about twice as often. "
+    "But length matters relative to how long this viewer usually watches, and how long people usually watch this video. "
+    "I built 36 features comparing the video's duration with 18 watch-time fields, 10 about the viewer and 8 about the video, "
+    "as differences and log-ratios. That lifted a depth-6 XGBoost by 0.0003 AUC on its own."))
 cd = CategoryChartData()
 cd.categories = ['Videos up to 60 s', 'Videos over 60 s']
 cd.add_series('Watch rate', (0.0713, 0.0371))
@@ -391,7 +392,7 @@ pl.data_labels.font.bold = True
 pl.gap_width = 80
 bullets(s, [
     'Short videos are watched about twice as often (training data, earlier fold).',
-    '36 features: duration vs 18 viewer watch-time fields, as difference and log-ratio.',
+    '36 features: duration vs 18 watch-time fields (10 user, 8 video), as difference and log-ratio.',
     'Depth-6 XGBoost: 0.84108 to 0.84138 standalone (+0.0003).',
     'Became a permanent part of later models and blends.',
     'Same idea for rates: user × video rate products and log-odds sums (32), best cosines crossed with rates and duration (11), watch-time ratios, time of day and content age.',
@@ -586,7 +587,7 @@ table(s, [
     ['Vector lengths', '14', 'Norm of each embedding vector'],
     ['Dot + bias scores', '49', 'dot(user, video) + user bias + video bias, for every user × video pair'],
     ['Cosine similarities', '49', 'Angle between every user × video pair'],
-    ['Duration vs viewer habits', '36', 'Video length vs 18 watch-time history fields: difference and log-ratio'],
+    ['Duration vs watch-time history', '36', 'Video length vs 18 watch-time fields (10 user-level, 8 video-level): difference and log-ratio'],
     ['User × video rate combinations', '32', '4 user rates × 4 video rates: product and log-odds sum'],
     ['Best-cosine crosses', '11', 'Top two cosines × video rate, user rate, duration, user watch-time'],
     ['Watch-time ratios', '9', 'User vs video watch-time, log-ratio'],
