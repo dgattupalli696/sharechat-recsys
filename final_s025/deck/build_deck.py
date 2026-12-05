@@ -394,7 +394,8 @@ bullets(s, [
     '36 features: duration vs 18 viewer watch-time fields, as difference and log-ratio.',
     'Depth-6 XGBoost: 0.84108 to 0.84138 standalone (+0.0003).',
     'Became a permanent part of later models and blends.',
-], 6.5, 1.9, 6.4, 4.8, size=18, gap=14)
+    'Same idea for rates: user × video rate products and log-odds sums (32), best cosines crossed with rates and duration (11), watch-time ratios, time of day and content age.',
+], 6.5, 1.8, 6.4, 5.0, size=17, gap=10)
 
 # 9. Learned matches --------------------------------------------------------
 s = new_slide('Idea 3: learn how user and video spaces line up', '2 · Key ideas', notes=(
@@ -574,8 +575,28 @@ bullets(s, [
     'Same code path for validation, the Kaggle submission and the live demo.',
 ], 0.6, 5.0, 12.2, 1.6, size=18)
 
+# 18. Backup: feature inventory ---------------------------------------------------
+s = new_slide('Backup: the 1,240 row features', 'Backup', notes=(
+    "Backup for Q&A. Every feature is computed from one row. The largest groups are the raw fields and raw embedding values; "
+    "the engineered groups are user-video similarities, duration against viewing habits, and user × video rate combinations."))
+table(s, [
+    ['Group', 'Count', 'What it is'],
+    ['Raw numeric fields', '584', 'Every scalar column: hour, counters, user and video rates, history, duration, biases'],
+    ['Raw embedding values', '448', '14 vectors × 32 numbers (7 user-side, 7 video-side)'],
+    ['Vector lengths', '14', 'Norm of each embedding vector'],
+    ['Dot + bias scores', '49', 'dot(user, video) + user bias + video bias, for every user × video pair'],
+    ['Cosine similarities', '49', 'Angle between every user × video pair'],
+    ['Duration vs viewer habits', '36', 'Video length vs 18 watch-time history fields: difference and log-ratio'],
+    ['User × video rate combinations', '32', '4 user rates × 4 video rates: product and log-odds sum'],
+    ['Best-cosine crosses', '11', 'Top two cosines × video rate, user rate, duration, user watch-time'],
+    ['Watch-time ratios', '9', 'User vs video watch-time, log-ratio'],
+    ['Time features', '5', 'Content age in days (3) and hour of day as sine and cosine'],
+    ['Engagement ratios', '3', 'Ratios between user rates and between video rates'],
+    ['Total', '1,240', 'Plus, in some models: 60 rotation matches, 72 landmark distances, 91 vector-pair comparisons'],
+], 0.7, 1.55, 12.0, [3.6, 1.1, 7.3], size=12, row_h=0.39, highlight=12)
+
 # Reorder into the four requested sections, then number the pages.
-order = [0, 1, 2, 3, 6, 7, 8, 4, 5, 9, 14, 10, 11, 12, 13]
+order = [0, 1, 2, 3, 6, 7, 8, 4, 5, 9, 14, 10, 11, 12, 13, 15]
 ids = prs.slides._sldIdLst
 items = list(ids)
 assert len(items) == len(order)
@@ -584,7 +605,7 @@ for el in items:
 for k in order:
     ids.append(items[k])
 for n, slide in enumerate(prs.slides, 1):
-    if 1 < n < len(prs.slides):
+    if 1 < n < len(prs.slides) - 1:
         text(slide, str(n), 12.6, 7.0, 0.5, 0.3, size=11, color=GREY, align=PP_ALIGN.RIGHT)
 
 prs.save(OUT)
